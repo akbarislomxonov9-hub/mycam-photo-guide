@@ -56,7 +56,7 @@
     ],
     "android": {
       "package": "app.mycamphotoguide.bzmbsk",
-      "versionCode": 2
+      "versionCode": 3
     }
   }
 }
