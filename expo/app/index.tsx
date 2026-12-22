@@ -1,6 +1,7 @@
 import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import { useIsFocused, useRouter } from "expo-router";
+import { Image } from "expo-image";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { Accelerometer } from "expo-sensors";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
@@ -15,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { filterNames, nextZoom, type Advice } from "@/lib/analyze";
 import { readScene } from "@/lib/frame";
 import { success, tick } from "@/lib/haptics";
+import { applySampleParam, sampleScene, type SampleScene } from "@/lib/sample-data";
 import { setShot } from "@/lib/session";
 import { symbolProps } from "@/lib/symbols";
 import { hairline, scrim, useThemeColors } from "@/lib/theme";
@@ -36,6 +38,12 @@ export default function ViewfinderScreen() {
   const toast = useToast();
   const { width, height } = useWindowDimensions();
 
+  const params = useLocalSearchParams<{ "lovable-sample-data"?: string; scene?: string }>();
+  const sample = applySampleParam(params["lovable-sample-data"]);
+  const [sceneOffset, setSceneOffset] = useState(0);
+  const sceneIndex = (Number(params.scene) || 0) + sceneOffset;
+  const [scene, setScene] = useState<SampleScene | null>(null);
+
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("back");
   const [ready, setReady] = useState(false);
@@ -53,7 +61,30 @@ export default function ViewfinderScreen() {
   // The viewfinder is 3:4, the shape of the photo, so marks drawn on it sit where they will in the picture.
   const finderHeight = Math.max(240, Math.min((width * 4) / 3, height - insets.top - insets.bottom - TOP_BAR - PANEL));
 
-  const live = permission?.granted === true && !failed;
+  const live = !sample && permission?.granted === true && !failed;
+
+  // Sample mode: a sample scene stands in for the camera and is studied the same way.
+  useEffect(() => {
+    if (!sample) {
+      setScene(null);
+      return;
+    }
+    let gone = false;
+    setAdvice(null);
+    sampleScene(sceneIndex)
+      .then(async (next) => {
+        if (gone) return;
+        setScene(next);
+        const read = await readScene(next.uri);
+        if (!gone) setAdvice(read);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [sample, sceneIndex]);
+  const showing = live || scene !== null;
+  const canShoot = scene !== null || (live && ready);
 
   useEffect(() => {
     let sub: { remove(): void } | undefined;
@@ -122,6 +153,12 @@ export default function ViewfinderScreen() {
   const zoomChange = advice !== null && recommended !== zoom;
 
   const takePhoto = useCallback(async () => {
+    if (scene) {
+      success();
+      setShot({ ...scene, advice, zoom, source: "camera" });
+      router.push("/result");
+      return;
+    }
     if (!camera.current || busy.current) return;
     busy.current = true;
     try {
@@ -135,12 +172,19 @@ export default function ViewfinderScreen() {
     } finally {
       busy.current = false;
     }
-  }, [advice, zoom, router, toast]);
+  }, [advice, zoom, router, toast, scene]);
 
   const pickPhoto = useCallback(async () => {
     if (picking) return;
     setPicking(true);
     try {
+      if (sample) {
+        // Sample mode never opens the person's own photos.
+        const night = await sampleScene(2);
+        setShot({ ...night, advice: await readScene(night.uri), zoom: 1, source: "gallery" });
+        router.push("/result");
+        return;
+      }
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
       const asset = picked.canceled ? undefined : picked.assets[0];
       if (!asset) return;
@@ -152,7 +196,7 @@ export default function ViewfinderScreen() {
     } finally {
       setPicking(false);
     }
-  }, [picking, router, toast]);
+  }, [picking, router, toast, sample]);
 
   const notice = advice?.lightText ?? (Math.abs(tilt) >= 3 ? `Gorizont ${Math.abs(tilt)}° qiyshiq — telefonni tekislang` : null);
   const denied = permission !== null && !permission.granted && !permission.canAskAgain;
@@ -181,8 +225,11 @@ export default function ViewfinderScreen() {
       </View>
 
       <View style={{ width, height: finderHeight }} className="overflow-hidden bg-card">
-        {live ? (
+        {showing ? (
           <>
+            {scene ? (
+              <Image source={{ uri: scene.uri }} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Namuna sahna" />
+            ) : (
             <CameraView
               ref={camera}
               style={{ flex: 1 }}
@@ -192,6 +239,7 @@ export default function ViewfinderScreen() {
               onCameraReady={() => setReady(true)}
               onMountError={() => setFailed(true)}
             />
+            )}
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width, height: finderHeight }}>
               {[1 / 3, 2 / 3].map((f) => (
                 <View
@@ -320,11 +368,11 @@ export default function ViewfinderScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Rasm olish"
-            accessibilityState={{ disabled: !live || !ready }}
-            disabled={!live || !ready}
+            accessibilityState={{ disabled: !canShoot }}
+            disabled={!canShoot}
             onPress={takePhoto}
             className="h-[80px] w-[80px] items-center justify-center rounded-full active:opacity-70"
-            style={{ borderWidth: 4, borderColor: colors.foreground, opacity: live && ready ? 1 : 0.35 }}
+            style={{ borderWidth: 4, borderColor: colors.foreground, opacity: canShoot ? 1 : 0.35 }}
           >
             <View
               style={{
@@ -339,17 +387,21 @@ export default function ViewfinderScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Old yoki orqa kameraga almashtirish"
-            accessibilityState={{ disabled: !live }}
-            disabled={!live}
+            accessibilityState={{ disabled: !showing }}
+            disabled={!showing}
             onPress={() => {
               tick();
+              if (scene) {
+                setSceneOffset((o) => o + 1);
+                return;
+              }
               setReady(false);
               setAdvice(null);
               setZoom(1);
               setFacing((f) => (f === "back" ? "front" : "back"));
             }}
             className="h-[56px] w-[56px] items-center justify-center rounded-full bg-card active:opacity-70"
-            style={{ opacity: live ? 1 : 0.35 }}
+            style={{ opacity: showing ? 1 : 0.35 }}
           >
             <SymbolView {...symbolProps("arrow.triangle.2.circlepath")} size={24} tintColor={colors.foreground} />
           </Pressable>

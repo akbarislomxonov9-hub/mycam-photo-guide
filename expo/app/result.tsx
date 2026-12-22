@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import * as MediaLibrary from "expo-media-library/legacy";
-import { Redirect, Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,7 +10,9 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { filterNames } from "@/lib/analyze";
 import { success } from "@/lib/haptics";
-import { getShot } from "@/lib/session";
+import { readScene } from "@/lib/frame";
+import { applySampleParam, sampleScene } from "@/lib/sample-data";
+import { getShot, setShot, type Shot } from "@/lib/session";
 import { scrim, space, useThemeColors } from "@/lib/theme";
 
 function formatZoom(z: number) {
@@ -36,8 +38,30 @@ export default function ResultScreen() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const shot = getShot();
-  if (!shot) return <Redirect href="/" />;
+  const params = useLocalSearchParams<{ "lovable-sample-data"?: string; scene?: string; source?: string }>();
+  const sample = applySampleParam(params["lovable-sample-data"]);
+  const sceneIndex = params.scene === undefined ? -1 : Number(params.scene) || 0;
+  const sampleSource = params.source === "gallery" ? "gallery" : "camera";
+  const [shot, setLocalShot] = useState<Shot | null>(() => (sample && sceneIndex >= 0 ? null : getShot()));
+
+  // Sample mode: a link straight to this screen shows a sample scene's result.
+  useEffect(() => {
+    if (shot || !sample || sceneIndex < 0) return;
+    let gone = false;
+    sampleScene(sceneIndex)
+      .then(async (scene) => {
+        const next: Shot = { ...scene, advice: await readScene(scene.uri), zoom: 1, source: sampleSource };
+        if (gone) return;
+        setShot(next);
+        setLocalShot(next);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [shot, sample, sceneIndex, sampleSource]);
+
+  if (!shot) return sample && sceneIndex >= 0 ? <View className="flex-1 bg-background" /> : <Redirect href="/" />;
 
   const { advice } = shot;
   const fromCamera = shot.source === "camera";
