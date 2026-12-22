@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "MyCam Photo Guide",
+    "name": "MyCam",
     "slug": "p826eb2f812d2434cacbc047e6601bc11",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "scheme": "p826eb2f812d2434cacbc047e6601bc11",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,7 +28,31 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MyCam sahnani o‘rganib, kadr, zoom va filtr bo‘yicha maslahat berishi hamda rasm olishi uchun kameradan foydalanadi.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "MyCam olgan rasmingizni galereyaga saqlashi uchun ruxsat kerak.",
+          "savePhotosPermission": "MyCam olgan rasmingizni galereyaga saqlaydi.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyCam siz tanlagan rasmni tahlil qilib, uni qanday yaxshilash mumkinligini aytadi.",
+          "cameraPermission": "MyCam sahnani o‘rganib, kadr, zoom va filtr bo‘yicha maslahat berishi hamda rasm olishi uchun kameradan foydalanadi.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "android": {
       "package": "app.mycamphotoguide.bzmbsk"
