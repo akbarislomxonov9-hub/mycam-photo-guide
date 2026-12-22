@@ -1,0 +1,33 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "MyCam: Ideal Camera",
+        "subtitle": "Zoom, filter and photo score",
+        "description": "Take a better photo with a camera that helps you get the shot right.\n\nMyCam opens straight to the viewfinder. Pinch to zoom, choose a filter and capture. After each shot you see an ideal score shown as a percentage, so you know how close the picture is to ideal.\n\nSimple controls keep the focus on the moment. Press and hold to zoom, switch filters in a tap and save your favorites to the gallery on your phone.\n\nIf camera access is off, the app guides you to settings so you can turn it on and continue.\n\nOpen MyCam and shoot with more confidence.",
+        "keywords": [
+          "selfie",
+          "picture",
+          "gallery",
+          "capture",
+          "effects",
+          "rating",
+          "viewfinder",
+          "shot",
+          "lens"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "MyCam: Ideal Camera",
+        "shortDescription": "Camera with zoom, filters and an ideal score for every photo you take.",
+        "fullDescription": "MyCam is a camera app built to help you capture better pictures. It opens directly to the live viewfinder, so you can frame a shot and take it without extra steps.\n\nUse the zoom control to get closer to your subject. Press and hold to zoom in, then release when the framing looks right. When you want a different mood, pick a filter before you shoot and see the look as you compose.\n\nAfter you capture, the result screen shows an ideal score as a percentage. It gives a quick sense of how close the photo is to ideal, which makes it easy to retake and improve.\n\nSave the pictures you like to your phone gallery straight from the result screen. Saving to the gallery works on your device.\n\nThe camera needs permission to work. If access is turned off, the app points you to settings and lets you continue once it is enabled.\n\nKey features:\n- Live viewfinder that opens right away\n- Press-and-hold zoom\n- Filter selection while you shoot\n- Ideal score shown as a percentage\n- Save photos to the gallery on your phone\n\nInstall it, point, shoot and see how your photos score."
+      }
+    }
+  }
+}
